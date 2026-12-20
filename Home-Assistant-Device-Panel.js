@@ -1,4 +1,4 @@
-const VERSION = "2.8.17";
+const VERSION = "2.8.18";
 class OfflineDevicePanel extends HTMLElement {
   static getConfigElement() {
     return document.createElement("offline-device-panel-editor");
@@ -4083,6 +4083,7 @@ class DeviceMapPanel extends HTMLElement {
     const rows = this._deviceRows();
     const markerRows = this._markerRows(rows);
     const filteredRows = this._filteredRows(rows);
+    this._renderedEntityIds = new Set(rows.map((row) => row.entityId));
     const rowByKey = new Map(markerRows.map((row) => [row.key, row]));
     const activeFloor = this._activeFloor();
     const floorTitle = this._hasMultipleFloors() ? `${this._config.title} - ${activeFloor.name}` : this._config.title;
@@ -5298,6 +5299,10 @@ class DeviceMapPanel extends HTMLElement {
     }
 
     const rows = this._deviceRows();
+    if (this._renderedEntityIds?.size !== rows.length || rows.some((row) => !this._renderedEntityIds.has(row.entityId))) {
+      this._render({ preservePageScroll: true, preserveMapViewport: true });
+      return;
+    }
     const rowByKey = new Map(this._markerRows(rows).map((row) => [row.key, row]));
     const isEditing = this._canEdit() && this._mode === "edit";
     let offlineCount = 0;
