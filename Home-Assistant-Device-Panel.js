@@ -1,4 +1,4 @@
-const VERSION = "2.8.18";
+const VERSION = "2.8.19";
 class OfflineDevicePanel extends HTMLElement {
   static getConfigElement() {
     return document.createElement("offline-device-panel-editor");
@@ -4082,6 +4082,14 @@ class DeviceMapPanel extends HTMLElement {
 
     const rows = this._deviceRows();
     const markerRows = this._markerRows(rows);
+    const sidebarOptions = {
+      domain: this._labeledOptions(rows, "domains"),
+      integration: this._labeledOptions(rows, "integrations"),
+      area: this._options(rows, "areaName").map((value) => [value, value]),
+    };
+    for (const [key, options] of Object.entries(sidebarOptions)) {
+      if (!options.some(([value]) => value === this._filters[key])) this._filters[key] = "all";
+    }
     const filteredRows = this._filteredRows(rows);
     this._renderedEntityIds = new Set(rows.map((row) => row.entityId));
     const rowByKey = new Map(markerRows.map((row) => [row.key, row]));
@@ -4115,9 +4123,9 @@ class DeviceMapPanel extends HTMLElement {
                 ["offline", "Offline"],
                 ["online", "Online"],
               ])}
-              ${this._select("domain", "Domain", [["all", "All domains"], ...this._labeledOptions(rows, "domains")])}
-              ${this._select("integration", "Integration", [["all", "All integrations"], ...this._labeledOptions(rows, "integrations")])}
-              ${this._select("area", "Area", [["all", "All areas"], ...this._options(rows, "areaName").map((value) => [value, value])])}
+              ${this._select("domain", "Domain", [["all", "All domains"], ...sidebarOptions.domain])}
+              ${this._select("integration", "Integration", [["all", "All integrations"], ...sidebarOptions.integration])}
+              ${this._select("area", "Area", [["all", "All areas"], ...sidebarOptions.area])}
               <label>
                 <span>Search</span>
                 <input data-filter="search" value="${this._escape(this._filters.search)}" placeholder="Device, entity, area..." />
@@ -5430,6 +5438,11 @@ class DeviceMapPanel extends HTMLElement {
   }
 
   _sidebarListTemplate(rows) {
+    const query = this._filters.search.trim().toLowerCase();
+    if (!rows.length && Object.hasOwn(this._hass?.states || {}, query)) {
+      const included = this._renderedEntityIds.has(query);
+      return `<div class="empty-list">${included ? "Entity excluded by sidebar filters" : "Entity excluded by card configuration filters"}</div>`;
+    }
     if (this._sidebarMode() === "entities") {
       return rows.map((row) => this._deviceListItem(row)).join("") || `<div class="empty-list">No entities match</div>`;
     }
